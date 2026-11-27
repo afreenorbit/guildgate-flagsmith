@@ -1,0 +1,112 @@
+# Guildgate starter stack: self-hosted Flagsmith (with Experimentation on Postgres)
+# plus the Guildgate bot and HTTP server.
+#
+#   cp .env.example .env    # fill in after the first boot, see docs/SETUP.md
+#   docker compose up -d
+#
+# Flagsmith dashboard: http://localhost:8000   Guildgate: http://localhost:8080/healthz
+#
+# To run Flagsmith built from a branch (for example the native Discord integration):
+#   docker build --target oss-unified -t flagsmith/flagsmith:discord-integration <flagsmith repo>
+#   FLAGSMITH_IMAGE=flagsmith/flagsmith:discord-integration docker compose up -d
+
+x-flagsmith-env: &flagsmith-env
+  DATABASE_URL: postgresql://postgres:password@postgres:5432/flagsmith
+  USE_POSTGRES_FOR_ANALYTICS: 'true'
+  ENVIRONMENT: production
+  DJANGO_ALLOWED_HOSTS: '*'
+  FLAGSMITH_DOMAIN: ${FLAGSMITH_DOMAIN:-localhost:8000}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-change-me}
+  WAREHOUSE_CREDENTIALS_SECRET: ${WAREHOUSE_CREDENTIALS_SECRET:-change-me}
+  TASK_RUN_METHOD: TASK_PROCESSOR
+  PROMETHEUS_ENABLED: 'true'
+  # Stores SDK events (exposures + conversions) in the Postgres database above, so the
+  # Track 01 experiment needs no extra warehouse. Fine for a hackathon; see Flagsmith's
+  # docs before using it in production.
+  EXPERIMENTATION_ENABLED: 'true'
+  # Flagsmith blocks webhooks to private addresses (SSRF protection). Allow only the
+  # Guildgate container, so environment webhooks can reach it inside this network.
+  SSRF_ALLOWED_HOSTS: guildgate.internal
+
+services:
+  postgres:
+    image: postgres:15.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: flagsmith
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -d flagsmith -U postgres']
+      interval: 2s
+      timeout: 2s
+      retries: 20
+      start_period: 20s
+
+  migrate-db:
+    image: ${FLAGSMITH_IMAGE:-docker.flagsmith.com/flagsmith/flagsmith:latest}
+    command: [migrate]
+    environment: *flagsmith-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  flagsmith:
+    image: ${FLAGSMITH_IMAGE:-docker.flagsmith.com/flagsmith/flagsmith:latest}
+    restart: unless-stopped
+    command: [serve]
+    environment: *flagsmith-env
+    ports:
+      - '8000:8000'
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  flagsmith-task-processor:
+    image: ${FLAGSMITH_IMAGE:-docker.flagsmith.com/flagsmith/flagsmith:latest}
+    restart: unless-stopped
+    command: [run-task-processor]
+    environment: *flagsmith-env
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  guildgate:
+    build:
+      context: ./backend
+      target: runtime
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      GUILDGATE_FLAGSMITH_URL: http://flagsmith:8000
+    ports:
+      - '8080:8080'
+    volumes:
+      - guildgate-data:/data
+    networks:
+      default:
+        # Dotted name: Django's URL validator rejects single-label hosts like "guildgate".
+        aliases: [guildgate.internal]
+    depends_on:
+      - flagsmith
+    profiles: [bot] # start with: docker compose --profile bot up -d
+
+  # Unit tests + live tests against the Flagsmith above (they create and clean up their
+  # own flags, segments and identities):  docker compose --profile test run --rm tests
+  tests:
+    build:
+      context: ./backend
+      target: test
+    env_file: .env
+    environment:
+      GUILDGATE_FLAGSMITH_URL: http://flagsmith:8000
+      GUILDGATE_LIVE_TESTS: '1'
+      GUILDGATE_DATABASE_PATH: /tmp/guildgate-tests.sqlite3
+    depends_on:
+      - flagsmith
+    profiles: [test]
+
+volumes:
+  pgdata:
+  guildgate-data:

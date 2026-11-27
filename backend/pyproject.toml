@@ -1,0 +1,51 @@
+[project]
+name = "guildgate"
+version = "0.1.0"
+description = "A safe AI release agent in Discord, controlled by self-hosted Flagsmith."
+readme = "README.md"
+license = "BSD-3-Clause"
+authors = [{ name = "Afreen" }]
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2.12.0",
+    "discord-py>=2.7.1",
+    "fastapi>=0.165.0",
+    "flagsmith>=6.6.0",
+    "groq>=1.7.0",
+    "httpx>=0.28.1",
+    "mcp>=1.20",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[project.scripts]
+guildgate = "guildgate.main:main"
+guildgate-bootstrap = "guildgate.bootstrap:main"
+guildgate-evals = "guildgate.evals.runner:main"
+guildgate-evals-report = "guildgate.evals.report:main"
+
+[build-system]
+requires = ["uv_build>=0.11.12,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "respx>=0.23.1",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]  # the formatter owns line length; long strings stay readable
