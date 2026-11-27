@@ -1,0 +1,10 @@
+.env
+*.sqlite3
+results/
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+backups/
+.env.quickstart
+.flag-debt-plan.json
