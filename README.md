@@ -109,7 +109,8 @@ passing, and ends with every flag restored exactly by rollbacks.
 - **One-command self-hosted stack** (above), including Experimentation on Postgres.
 - **Approval gate and audit trail for open-source Flagsmith**: approvals, four-eyes,
   receipts, rollback, a "what changed in prod today?" log from Flagsmith webhooks.
-- **Native Discord integration for Flagsmith itself**, in a Flagsmith branch: a
+- **Native Discord integration for Flagsmith itself**, open as upstream PR
+  [Flagsmith/flagsmith#9150](https://github.com/Flagsmith/flagsmith/pull/9150): a
   project-level Discord webhook that posts audit-log events, with dashboard card, docs and
   100% test coverage ([docs/UPSTREAM_DISCORD_INTEGRATION.md](docs/UPSTREAM_DISCORD_INTEGRATION.md)).
 - **Reusable pieces**: `flagsmith-agent-evals` (run any LLM agent's eval suite as a

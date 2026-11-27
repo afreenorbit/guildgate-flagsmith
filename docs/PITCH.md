@@ -74,7 +74,8 @@ itself behind flags, and proves with an experiment which agent to ship.
   The experiment is pre-registered, with its hypothesis, metric and sample size written
   down before the run.
 - **It's reusable.** One `docker compose up`. `flagsmith-agent-evals` works for any agent.
-  The Discord audit integration is designed as an upstream PR to Flagsmith.
+  The Discord audit integration is an open upstream PR to Flagsmith
+  ([#9150](https://github.com/Flagsmith/flagsmith/pull/9150)).
 
 ## Impact: who it helps
 

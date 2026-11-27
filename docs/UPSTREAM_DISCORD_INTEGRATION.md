@@ -1,4 +1,8 @@
-# Planned upstream PR: native Discord integration for Flagsmith
+# Upstream PR: native Discord integration for Flagsmith
+
+**Status:** opened as [Flagsmith/flagsmith#9150](https://github.com/Flagsmith/flagsmith/pull/9150)
+on 27 November 2026, from `afreenorbit/flagsmith:feat/discord-integration`, rebased on the
+latest `main`. The plan below is how it was designed.
 
 **Goal:** a first-party Discord integration in the open-source Flagsmith API. Audit
 events (flag changes, segment changes and so on) are posted to a Discord channel through
