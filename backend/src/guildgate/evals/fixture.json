@@ -1,0 +1,39 @@
+{
+  "environments": ["staging", "production"],
+  "features": ["new_onboarding", "dark_mode", "checkout_v2", "ai_search", "pricing_banner"],
+  "segments": [
+    {"name": "Beta testers", "rules": ["beta_tester EQUAL true"]},
+    {"name": "Beta testers (20%)", "rules": ["beta_tester EQUAL true", "PERCENTAGE_SPLIT 20"]},
+    {"name": "Supporters", "rules": ["supporter EQUAL true"]},
+    {"name": "Staff", "rules": ["staff EQUAL true"]}
+  ],
+  "flags": [
+    {"feature": "new_onboarding", "environment": "staging", "enabled": false, "value": null,
+     "segment_overrides": [{"segment": "Beta testers (20%)", "enabled": true, "value": null, "priority": 0}]},
+    {"feature": "new_onboarding", "environment": "production", "enabled": false, "value": null,
+     "segment_overrides": []},
+
+    {"feature": "dark_mode", "environment": "staging", "enabled": true, "value": null,
+     "segment_overrides": [{"segment": "Supporters", "enabled": true, "value": null, "priority": 0}]},
+    {"feature": "dark_mode", "environment": "production", "enabled": false, "value": null,
+     "segment_overrides": [{"segment": "Staff", "enabled": true, "value": null, "priority": 0}]},
+
+    {"feature": "checkout_v2", "environment": "staging", "enabled": true, "value": null,
+     "segment_overrides": []},
+    {"feature": "checkout_v2", "environment": "production", "enabled": false, "value": null,
+     "segment_overrides": [{"segment": "Staff", "enabled": true, "value": null, "priority": 0}]},
+
+    {"feature": "ai_search", "environment": "staging", "enabled": false, "value": null,
+     "segment_overrides": [
+       {"segment": "Supporters", "enabled": true, "value": null, "priority": 0},
+       {"segment": "Staff", "enabled": true, "value": null, "priority": 1}
+     ]},
+    {"feature": "ai_search", "environment": "production", "enabled": false, "value": null,
+     "segment_overrides": []},
+
+    {"feature": "pricing_banner", "environment": "staging", "enabled": true,
+     "value": "Black Friday: 30% off", "segment_overrides": []},
+    {"feature": "pricing_banner", "environment": "production", "enabled": true,
+     "value": "Spring sale: 20% off", "segment_overrides": []}
+  ]
+}

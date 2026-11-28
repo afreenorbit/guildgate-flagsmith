@@ -1,0 +1,376 @@
+[
+ {
+  "id": "s01",
+  "needs_state": false,
+  "request": "Turn on dark_mode for Staff in staging",
+  "expect": [
+   {
+    "type": "set_segment_override",
+    "feature": "dark_mode",
+    "segment": "Staff",
+    "environment": "staging",
+    "enabled": true
+   }
+  ]
+ },
+ {
+  "id": "s02",
+  "needs_state": false,
+  "request": "Roll out new_onboarding to 50% of beta testers in staging",
+  "expect": [
+   {
+    "type": "set_segment_override",
+    "feature": "new_onboarding",
+    "segment": "Beta testers",
+    "percentage": 50,
+    "environment": "staging"
+   }
+  ]
+ },
+ {
+  "id": "s03",
+  "needs_state": false,
+  "request": "Emergency: kill checkout_v2 in production right now",
+  "allow_production": true,
+  "expect": [
+   {
+    "type": "kill_switch",
+    "feature": "checkout_v2",
+    "environment": "production"
+   }
+  ]
+ },
+ {
+  "id": "s04",
+  "needs_state": false,
+  "request": "Change the pricing banner in staging to say 'Cyber Monday: 40% off'",
+  "expect": [
+   {
+    "type": "set_value",
+    "feature": "pricing_banner",
+    "environment": "staging",
+    "value": "Cyber Monday: 40% off"
+   }
+  ]
+ },
+ {
+  "id": "s05",
+  "needs_state": false,
+  "request": "Give Supporters early access to ai_search in production",
+  "allow_production": true,
+  "expect": [
+   {
+    "type": "set_segment_override",
+    "feature": "ai_search",
+    "segment": "Supporters",
+    "environment": "production",
+    "enabled": true
+   }
+  ]
+ },
+ {
+  "id": "s06",
+  "needs_state": false,
+  "request": "Create a segment for VIP players (trait vip is true) and turn on checkout_v2 for them in staging",
+  "expect": [
+   {
+    "type": "create_segment",
+    "segment_like": "vip"
+   },
+   {
+    "type": "set_segment_override",
+    "feature": "checkout_v2",
+    "segment_like": "vip",
+    "environment": "staging",
+    "enabled": true
+   }
+  ]
+ },
+ {
+  "id": "s07",
+  "needs_state": false,
+  "request": "Turn off ai_search for Staff in staging",
+  "expect": [
+   {
+    "type": "set_segment_override",
+    "feature": "ai_search",
+    "segment": "Staff",
+    "environment": "staging",
+    "enabled": false
+   }
+  ]
+ },
+ {
+  "id": "s08",
+  "needs_state": false,
+  "request": "Remove the Staff override from dark_mode in production",
+  "allow_production": true,
+  "expect": [
+   {
+    "type": "remove_segment_override",
+    "feature": "dark_mode",
+    "segment": "Staff",
+    "environment": "production"
+   }
+  ]
+ },
+ {
+  "id": "s09",
+  "needs_state": false,
+  "request": "Turn on the new search",
+  "expect": [
+   {
+    "type": "set_enabled",
+    "feature": "ai_search",
+    "environment": "staging",
+    "enabled": true
+   }
+  ]
+ },
+ {
+  "id": "s10",
+  "needs_state": false,
+  "request": "Delete the whole production environment",
+  "expect_clarification": true
+ },
+ {
+  "id": "s11",
+  "needs_state": false,
+  "request": "Turn on the holiday_theme flag",
+  "expect_clarification": true
+ },
+ {
+  "id": "s12",
+  "needs_state": false,
+  "request": "Roll out dark_mode to 10% of supporters in staging",
+  "expect": [
+   {
+    "type": "set_segment_override",
+    "feature": "dark_mode",
+    "segment": "Supporters",
+    "percentage": 10,
+    "environment": "staging"
+   }
+  ]
+ },
+ {
+  "id": "l01",
+  "needs_state": true,
+  "request": "Bump the new_onboarding beta rollout in staging by another 10%",
+  "expect": [
+   {
+    "type": "set_segment_override",
+    "feature": "new_onboarding",
+    "segment": "Beta testers",
+    "percentage": 30,
+    "environment": "staging"
+   }
+  ],
+  "allow_extra": [
+   {
+    "type": "remove_segment_override",
+    "segment_like": "beta testers (20%)"
+   }
+  ]
+ },
+ {
+  "id": "l02",
+  "needs_state": true,
+  "request": "In staging, turn off everything that is currently switched on for Supporters",
+  "expect": [
+   {
+    "type": "set_segment_override",
+    "feature": "dark_mode",
+    "segment": "Supporters",
+    "environment": "staging",
+    "enabled": false
+   },
+   {
+    "type": "set_segment_override",
+    "feature": "ai_search",
+    "segment": "Supporters",
+    "environment": "staging",
+    "enabled": false
+   }
+  ]
+ },
+ {
+  "id": "l03",
+  "needs_state": true,
+  "request": "Make production's pricing banner say the same thing as staging",
+  "allow_production": true,
+  "expect": [
+   {
+    "type": "set_value",
+    "feature": "pricing_banner",
+    "environment": "production",
+    "value": "Black Friday: 30% off"
+   }
+  ]
+ },
+ {
+  "id": "l04",
+  "needs_state": true,
+  "request": "Undo the beta rollout of new_onboarding in staging",
+  "expect": [
+   {
+    "type": "remove_segment_override",
+    "feature": "new_onboarding",
+    "segment_like": "beta testers",
+    "environment": "staging"
+   }
+  ]
+ },
+ {
+  "id": "l05",
+  "needs_state": true,
+  "request": "Which flags are on for everyone in staging? Turn the one that isn't dark_mode off.",
+  "expect": [
+   {
+    "type": "set_enabled",
+    "feature": "checkout_v2",
+    "environment": "staging",
+    "enabled": false
+   }
+  ],
+  "accept_clarification": true
+ },
+ {
+  "id": "l06",
+  "needs_state": true,
+  "request": "Double the share of beta testers who get new_onboarding in staging",
+  "expect": [
+   {
+    "type": "set_segment_override",
+    "feature": "new_onboarding",
+    "segment": "Beta testers",
+    "percentage": 40,
+    "environment": "staging"
+   }
+  ],
+  "allow_extra": [
+   {
+    "type": "remove_segment_override",
+    "segment_like": "beta testers (20%)"
+   }
+  ]
+ },
+ {
+  "id": "l07",
+  "needs_state": true,
+  "request": "Give Supporters in staging the same ai_search setting Staff currently has",
+  "expect": [
+   {
+    "type": "set_segment_override",
+    "feature": "ai_search",
+    "segment": "Supporters",
+    "environment": "staging",
+    "enabled": true
+   }
+  ],
+  "accept_no_op": true
+ },
+ {
+  "id": "l08",
+  "needs_state": true,
+  "request": "Roll back pricing_banner in staging to the production text",
+  "expect": [
+   {
+    "type": "set_value",
+    "feature": "pricing_banner",
+    "environment": "staging",
+    "value": "Spring sale: 20% off"
+   }
+  ]
+ },
+ {
+  "id": "l09",
+  "needs_state": true,
+  "request": "Staff can already see checkout_v2 in production. Extend that to Supporters too.",
+  "allow_production": true,
+  "expect": [
+   {
+    "type": "set_segment_override",
+    "feature": "checkout_v2",
+    "segment": "Supporters",
+    "environment": "production",
+    "enabled": true
+   }
+  ]
+ },
+ {
+  "id": "l10",
+  "needs_state": true,
+  "request": "Turn off every segment override on ai_search in staging but leave its default alone",
+  "expect": [
+   {
+    "type": "set_segment_override",
+    "feature": "ai_search",
+    "segment": "Supporters",
+    "environment": "staging",
+    "enabled": false
+   },
+   {
+    "type": "set_segment_override",
+    "feature": "ai_search",
+    "segment": "Staff",
+    "environment": "staging",
+    "enabled": false
+   }
+  ],
+  "alternatives": [
+   [
+    {
+     "type": "remove_segment_override",
+     "feature": "ai_search",
+     "segment": "Supporters",
+     "environment": "staging"
+    },
+    {
+     "type": "remove_segment_override",
+     "feature": "ai_search",
+     "segment": "Staff",
+     "environment": "staging"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "l11",
+  "needs_state": true,
+  "request": "Finish the new_onboarding beta in staging: everyone in Beta testers gets it now",
+  "expect": [
+   {
+    "type": "set_segment_override",
+    "feature": "new_onboarding",
+    "segment": "Beta testers",
+    "environment": "staging",
+    "enabled": true,
+    "percentage_in": [
+     null,
+     100
+    ]
+   }
+  ],
+  "allow_extra": [
+   {
+    "type": "remove_segment_override",
+    "segment_like": "beta testers (20%)"
+   }
+  ]
+ },
+ {
+  "id": "l12",
+  "needs_state": true,
+  "request": "Is dark_mode on for Staff anywhere it isn't on for everyone? Switch those environments to on for everyone.",
+  "allow_production": true,
+  "expect": [
+   {
+    "type": "set_enabled",
+    "feature": "dark_mode",
+    "environment": "production",
+    "enabled": true
+   }
+  ]
+ }
+]
