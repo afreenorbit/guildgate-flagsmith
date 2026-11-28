@@ -1,0 +1,120 @@
+# Guildgate quickstart: self-hosted Flagsmith + Guildgate, set up with one command.
+#
+#   docker compose -f docker-compose.quickstart.yml up -d
+#
+# No dashboard steps. The guildgate-init container creates a local admin, organisation,
+# project and Admin API key on the fresh Flagsmith, bootstraps Guildgate's flags,
+# environments, segments and webhooks, and generates the agent and approver tokens.
+#
+#   Flagsmith : http://localhost:8000      Guildgate console : http://localhost:8080
+#   Show the generated credentials and tokens:
+#     docker compose -f docker-compose.quickstart.yml run --rm guildgate-init cat /data/quickstart.env
+#
+# Optional: put ANTHROPIC_API_KEY (or GROQ_API_KEY), GUILDGATE_DISCORD_TOKEN,
+# GUILDGATE_DISCORD_GUILD_ID and GUILDGATE_DISCORD_AUDIT_CHANNEL_ID in .env.quickstart.
+# Without a model key the console, policy, approvals, stale-flag cleanup and rollbacks
+# all work, and planning plain-English requests says it needs a key.
+#
+# To use Flagsmith built with the native Discord integration (api/integrations/discord):
+#   docker build --target oss-unified -t flagsmith/flagsmith:discord-integration <flagsmith repo>
+#   FLAGSMITH_IMAGE=flagsmith/flagsmith:discord-integration docker compose -f docker-compose.quickstart.yml up -d
+
+name: guildgate-quickstart
+
+x-flagsmith-env: &flagsmith-env
+  DATABASE_URL: postgresql://postgres:password@postgres:5432/flagsmith
+  USE_POSTGRES_FOR_ANALYTICS: 'true'
+  ENVIRONMENT: production
+  DJANGO_ALLOWED_HOSTS: '*'
+  FLAGSMITH_DOMAIN: localhost:${FLAGSMITH_PORT:-8000}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-quickstart-change-me}
+  WAREHOUSE_CREDENTIALS_SECRET: ${WAREHOUSE_CREDENTIALS_SECRET:-quickstart-change-me}
+  TASK_RUN_METHOD: TASK_PROCESSOR
+  PROMETHEUS_ENABLED: 'true'
+  # Experimentation stores SDK events in the Postgres database above.
+  EXPERIMENTATION_ENABLED: 'true'
+  # Let Flagsmith's webhooks reach the Guildgate container (SSRF protection allow-list).
+  SSRF_ALLOWED_HOSTS: guildgate.internal
+
+x-guildgate: &guildgate
+  build:
+    context: ./backend
+    target: runtime
+  env_file:
+    - path: ${GUILDGATE_ENV_FILE:-.env.quickstart}
+      required: false
+  volumes:
+    - guildgate-data:/data
+
+services:
+  postgres:
+    image: postgres:15.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: flagsmith
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -d flagsmith -U postgres']
+      interval: 2s
+      timeout: 2s
+      retries: 20
+      start_period: 20s
+
+  migrate-db:
+    image: ${FLAGSMITH_IMAGE:-docker.flagsmith.com/flagsmith/flagsmith:latest}
+    command: [migrate]
+    environment: *flagsmith-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  flagsmith:
+    image: ${FLAGSMITH_IMAGE:-docker.flagsmith.com/flagsmith/flagsmith:latest}
+    restart: unless-stopped
+    command: [serve]
+    environment: *flagsmith-env
+    ports:
+      - '${FLAGSMITH_PORT:-8000}:8000'
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  flagsmith-task-processor:
+    image: ${FLAGSMITH_IMAGE:-docker.flagsmith.com/flagsmith/flagsmith:latest}
+    restart: unless-stopped
+    command: [run-task-processor]
+    environment: *flagsmith-env
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  # One-shot: set up Flagsmith for Guildgate, then exit. Safe to run again.
+  guildgate-init:
+    <<: *guildgate
+    command: [python, -m, guildgate.quickstart]
+    environment:
+      GUILDGATE_FLAGSMITH_URL: http://flagsmith:8000
+      FLAGSMITH_PORT: ${FLAGSMITH_PORT:-8000}
+      GUILDGATE_PORT: ${GUILDGATE_PORT:-8080}
+    depends_on:
+      - flagsmith
+
+  guildgate:
+    <<: *guildgate
+    restart: unless-stopped
+    environment:
+      GUILDGATE_FLAGSMITH_URL: http://flagsmith:8000
+    ports:
+      - '${GUILDGATE_PORT:-8080}:8080'
+    networks:
+      default:
+        aliases: [guildgate.internal]
+    depends_on:
+      guildgate-init:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  guildgate-data:
