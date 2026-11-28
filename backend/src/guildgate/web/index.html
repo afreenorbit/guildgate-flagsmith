@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guildgate Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23d7f36a'/><text x='16' y='22' font-size='17' text-anchor='middle' fill='%230a0d0d' font-family='Arial' font-weight='bold'>G</text></svg>">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><span>G</span></div>
+        <div>
+          <div class="brand-name">Guildgate</div>
+          <div class="brand-sub">Release control / 01</div>
+        </div>
+      </div>
+      <nav class="nav" id="nav"></nav>
+      <div class="sidebar-foot">
+        <div class="sidebar-foot-label">WORKSPACE</div>
+        <button class="btn btn-ghost" id="theme-toggle" title="Toggle theme">◐ <span>Appearance</span></button>
+        <button class="btn btn-ghost" id="signout">↗ <span>Forget token</span></button>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <span class="topbar-label">CONTROL ROOM <span>/</span> GUILDGATE</span>
+        <span class="chip" id="agent-chip"><span class="dot"></span>Connecting…</span>
+        <span class="chip" id="provider-chip">model: …</span>
+        <span class="chip" id="discord-chip">Discord: …</span>
+        <div class="spacer"></div>
+        <a class="btn btn-ghost" href="http://localhost:8000" target="_blank" rel="noopener" id="flagsmith-link">Open Flagsmith ↗</a>
+        <button class="btn btn-danger" id="kill-btn">Kill switch</button>
+      </header>
+      <main class="content" id="view"></main>
+    </div>
+  </div>
+  <div class="toasts" id="toasts"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

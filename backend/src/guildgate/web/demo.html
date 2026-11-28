@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Questboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f5f0; --surface: #ffffff; --border: #e6e1d6; --text: #1d1a16; --muted: #756d61;
+      --brand: #e8590c; --brand-soft: #fff0e6; --accent: #5865f2; --ok: #2f9e44;
+      --radius: 14px; --font: "Inter", system-ui, sans-serif;
+    }
+    body.dark {
+      --bg: #14120f; --surface: #1d1a16; --border: #312c25; --text: #f3efe8; --muted: #a69e90;
+      --brand-soft: #3a2414;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--font); transition: background .3s, color .3s; }
+    a { color: inherit; }
+    .ribbon { background: linear-gradient(90deg, var(--brand), #f08c00); color: white; text-align: center; font-weight: 600; padding: 9px 16px; font-size: 14px; }
+    header { display: flex; align-items: center; gap: 18px; padding: 16px 28px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -0.02em; }
+    .logo i { width: 30px; height: 30px; border-radius: 9px; background: var(--brand); display: grid; place-items: center; color: white; font-style: normal; }
+    nav { display: flex; gap: 18px; color: var(--muted); font-weight: 500; font-size: 14px; }
+    .spacer { flex: 1; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: white; display: grid; place-items: center; font-weight: 700; }
+    main { max-width: 1060px; margin: 0 auto; padding: 28px; display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr) 300px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+    h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.02em; }
+    h2 { margin: 0 0 12px; font-size: 16px; }
+    .muted { color: var(--muted); }
+    .search { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--bg); }
+    .search input { border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; flex: 1; }
+    .search.ai { border-color: transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(90deg, #7c5cff, #e8590c) border-box; border: 1.5px solid transparent; }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--brand-soft); color: var(--brand); text-transform: uppercase; letter-spacing: .05em; }
+    .badge.ai { background: rgba(124,92,255,.14); color: #7c5cff; }
+    .badge.beta { background: rgba(88,101,242,.14); color: var(--accent); }
+    .onboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+    .step { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--bg); }
+    .step b { display: block; margin-bottom: 4px; }
+    .step .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: white; font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+    .classic li { margin: 6px 0; }
+    .quests { display: grid; gap: 10px; }
+    .quest { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; }
+    .quest .xp { margin-left: auto; font-weight: 700; color: var(--brand); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 18px; border-radius: 10px; border: 0; font: 700 14px var(--font); cursor: pointer; width: 100%; }
+    .btn.old { background: #ddd6c8; color: #3b352c; }
+    .btn.new { background: var(--brand); color: white; box-shadow: 0 6px 18px rgba(232, 89, 12, .3); }
+    .why { font-size: 13px; }
+    .why table { width: 100%; border-collapse: collapse; }
+    .why td { padding: 6px 0; border-bottom: 1px dashed var(--border); }
+    .why td:last-child { text-align: right; font-weight: 700; }
+    .on { color: var(--ok); }
+    .off { color: var(--muted); }
+    code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+    @media (max-width: 860px) { main { grid-template-columns: 1fr; padding: 16px; } .onboard { grid-template-columns: 1fr; } nav { display: none; } header { padding: 14px 16px; } }
+  </style>
+</head>
+<body>
+  <div id="ribbon"></div>
+  <header>
+    <div class="logo"><i>Q</i>Questboard</div>
+    <nav><a>Quests</a><a>Guilds</a><a>Leaderboard</a></nav>
+    <div class="spacer"></div>
+    <span id="theme-badge" class="badge">Classic theme</span>
+    <div class="avatar" id="avatar">?</div>
+  </header>
+  <main>
+    <div style="display:grid;gap:22px">
+      <section class="card">
+        <h1 id="hello">Welcome back</h1>
+        <p class="muted">Pick up where you left off. Your guild is 2 quests away from the weekly chest.</p>
+        <div style="margin-top:16px" id="search"></div>
+      </section>
+      <section class="card" id="onboarding"></section>
+      <section class="card">
+        <h2>Today's quests</h2>
+        <div class="quests">
+          <div class="quest">🗡️ <span><b>Clear the Ember Caves</b><div class="muted">Party of 3 · 25 min</div></span><span class="xp">+120 XP</span></div>
+          <div class="quest">🧭 <span><b>Map the Northern Ridge</b><div class="muted">Solo · 10 min</div></span><span class="xp">+60 XP</span></div>
+          <div class="quest">🛡️ <span><b>Guild defence drill</b><div class="muted">Guild event · 8 pm</div></span><span class="xp">+200 XP</span></div>
+        </div>
+      </section>
+    </div>
+    <aside style="display:grid;gap:22px;align-content:start">
+      <section class="card" id="upgrade"></section>
+      <section class="card why">
+        <h2>Why am I seeing this?</h2>
+        <p class="muted" style="margin-top:-6px">Live from Flagsmith for identity <code id="ident"></code>. Your Discord roles are traits; segments decide what's on.</p>
+        <table id="why"></table>
+      </section>
+    </aside>
+  </main>
+  <script>
+    const DATA = __GUILDGATE_DATA__;
+    const f = (name) => DATA.flags[name] || { enabled: false, value: null };
+    const el = (id) => document.getElementById(id);
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+    if (f("dark_mode").enabled) { document.body.classList.add("dark"); el("theme-badge").textContent = "Dark mode"; }
+    if (f("pricing_banner").enabled && f("pricing_banner").value) el("ribbon").innerHTML = `<div class="ribbon">${esc(f("pricing_banner").value)}</div>`;
+    el("avatar").textContent = DATA.member.slice(-2);
+    el("hello").textContent = `Welcome back, adventurer #${DATA.member.slice(-4)}`;
+    el("ident").textContent = `discord:${DATA.member}`;
+
+    el("search").innerHTML = f("ai_search").enabled
+      ? `<div class="search ai">✨<input placeholder="Ask anything: “a 20-minute quest my guild can do tonight”"><span class="badge ai">AI search</span></div>`
+      : `<div class="search">🔎<input placeholder="Search quests"></div>`;
+
+    el("onboarding").innerHTML = f("new_onboarding").enabled
+      ? `<div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0">Your guided start</h2><span class="badge beta">Beta · new onboarding</span></div>
+         <p class="muted" style="margin:6px 0 0">You're in the new onboarding beta because of your Discord role.</p>
+         <div class="onboard">
+           <div class="step"><div class="n">1</div><b>Pick a class</b><span class="muted">Ranger, Mage or Warden.</span></div>
+           <div class="step"><div class="n">2</div><b>Join a guild</b><span class="muted">We matched 3 for you.</span></div>
+           <div class="step"><div class="n">3</div><b>First quest</b><span class="muted">10 minutes, +60 XP.</span></div>
+         </div>`
+      : `<h2>Getting started</h2><ul class="classic muted"><li>Read the guide</li><li>Create a character</li><li>Find a guild in the directory</li></ul>`;
+
+    el("upgrade").innerHTML = f("checkout_v2").enabled
+      ? `<h2>Questboard Plus</h2><p class="muted">Double XP weekends and guild banners.</p><button class="btn new">Upgrade in one tap · £4/mo</button><p class="muted" style="font-size:12px;margin-bottom:0">New checkout</p>`
+      : `<h2>Questboard Plus</h2><p class="muted">Double XP weekends and guild banners.</p><button class="btn old">Go to checkout</button>`;
+
+    el("why").innerHTML = Object.entries(DATA.flags)
+      .filter(([k]) => !k.startsWith("guildgate_"))
+      .sort()
+      .map(([k, v]) => `<tr><td><code>${esc(k)}</code></td><td class="${v.enabled ? "on" : "off"}">${v.enabled ? "on" : "off"}</td></tr>`)
+      .join("");
+  </script>
+</body>
+</html>
