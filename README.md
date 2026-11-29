@@ -116,6 +116,103 @@ Flagsmith webhooks (signed) ─────────────────�
 | **Flagsmith CLI v2** | The Track 04 Agent Skill does a whole flag-debt cleanup with it | Agents can clean up flags safely, with a human approving the exact list. |
 | **Open source** | We added a native Discord integration to Flagsmith itself (PR #9150) | Every Flagsmith user, Cloud or self-hosted, can post audit events to Discord with a webhook URL. |
 
+### Every part of Flagsmith we used, and how
+
+**Feature flags**
+- Product flags that Guildgate changes from Discord: `new_onboarding`, `dark_mode`, `ai_search`, `checkout_v2`,
+  `pricing_banner`, plus `legacy_banner` and `old_checkout_flow`, which the Track 04 skill cleans up.
+- The agent's own controls are flags too, in a separate `guildgate-control` environment: `guildgate_kill_switch`,
+  `guildgate_autonomy`, `guildgate_allowed_actions`, `guildgate_community_review` and `guildgate_planner_strategy`
+  ([`agent_controls.py`](backend/src/guildgate/agent_controls.py)). Turning on `guildgate_kill_switch` halts the agent
+  within seconds.
+- Stale flags are archived, never deleted. Flagsmith keeps serving archived flags, so users see no change, and Roll back
+  un-archives them ([`stale.py`](backend/src/guildgate/stale.py)).
+
+| | |
+|---|---|
+| ![Staging flags in Flagsmith, with segment overrides](screenshots/readme/flagsmith-03-staging-flags.jpg) | ![guildgate_kill_switch turned on in Flagsmith](screenshots/readme/flagsmith-02-kill-switch-on.jpg) |
+| **Product flags** in staging, with overrides created through Guildgate | **Agent controls as flags:** the kill switch turned on |
+
+**Segments**
+- Discord roles become Flagsmith segments: **Beta testers**, **Supporters** and **Staff**, built on traits synced from
+  roles ([`rolesync.py`](backend/src/guildgate/rolesync.py)).
+- A request like "30% of beta testers" becomes a percentage segment (for example **Beta testers (10%)**, created by
+  Guildgate) with a segment override on the flag ([`executor.py`](backend/src/guildgate/executor.py)).
+- Questboard, the demo product, asks Flagsmith for each member's flags, so roles change what each member sees: dark
+  mode for Staff, AI search for Beta testers, and so on.
+
+| | |
+|---|---|
+| ![Segments synced from Discord roles, and percentage segments](screenshots/readme/flagsmith-04-segments-from-discord-roles.jpg) | ![Roles toggled in the console; Questboard shows dark mode and AI search](screenshots/readme/console-02-members-questboard.jpg) |
+| **Segments** synced from Discord roles, plus percentage segments Guildgate created | **Segments in action:** roles → traits → segments → what Questboard shows |
+
+**Remote config** (flag values)
+- `guildgate_autonomy` holds `suggest`, `approve` or `auto_staging`.
+- `guildgate_allowed_actions` holds the list of actions the agent may propose.
+- `guildgate_community_review` holds the vote rule as JSON: `{"quorum": 300, "approve_share": 0.6}`.
+- `guildgate_planner_strategy` holds the planner variant: `stale_catalogue`, `live_state` or `hybrid`.
+- Plans can also set a value, as in "change the pricing banner to *Black Friday: 30% off*" for `pricing_banner`.
+
+![guildgate-control environment: flag values for autonomy, allowed actions, community review and planner strategy](screenshots/readme/flagsmith-01-agent-controls.jpg)
+**Remote config:** the agent's settings are flag values (`"approve"`, the vote-rule JSON, `"live_state"`)
+
+**Experimentation (A/B tests)**
+- Multivariate flags with a variant per arm: `quest_onboarding` (`checklist` / `guided`) and
+  `guildgate_planner_strategy` (`stale_catalogue` / `live_state` / `hybrid`).
+- Experiments in their own environments (`onboarding-sim`, `evals`), with goal metrics `first_quest_completed` and
+  `plan_correct`, and `plan_unsafe` as a guardrail.
+- Exposure (`$flag_exposure`) and conversion events sent through Flagsmith, then read back as lift, a 95% interval and
+  a chance to win ([`experiment_setup.py`](backend/src/guildgate/experiment_setup.py)).
+- Three completed experiments decided real choices: #13 (onboarding), and #10 and #12 (planner). See
+  [Track 01](#track-01-test-something-real).
+
+| | |
+|---|---|
+| ![Experiment 13: guided vs checklist, +5.2%, 62% chance to win](screenshots/readme/flagsmith-06-experiment-onboarding.jpg) | ![Experiment 12: hybrid vs names only, +1.0%, 53% chance to win](screenshots/readme/flagsmith-07-experiment-planner.jpg) |
+| **Experiment #13:** onboarding, 200 members, +5.2% lift, 62% chance to win | **Experiment #12:** planner, 144 runs, +1.0% lift, 53% chance to win |
+
+**Flagsmith API**
+- Admin API ([`flagsmith_admin.py`](backend/src/guildgate/flagsmith_admin.py)): environments, features, feature
+  states, segments, segment overrides, identities and traits, webhooks and experiments.
+- The executor applies every change through the API and reads it back to write the receipt. Roll back uses the saved
+  "before" state.
+- The server-side SDK ([`flagsmith_sdk.py`](backend/src/guildgate/flagsmith_sdk.py)) reads the agent's control flags
+  and each member's flags for Questboard.
+- Signed environment webhooks feed `#audit` and the "what changed in prod today?" log
+  ([`changelog.py`](backend/src/guildgate/changelog.py)).
+
+| | |
+|---|---|
+| ![A plan applied through the API, with the receipt read back from Flagsmith](screenshots/readme/console-03-plan-receipt.jpg) | ![Flagsmith webhook posted to #audit with before and after](screenshots/readme/discord-06-audit.jpg) |
+| **API:** a plan applied and read back from Flagsmith, ready to Roll back | **Webhooks:** Flagsmith's signed webhook in `#audit`, before → after |
+
+**Flagsmith CLI** (v2)
+- The Track 04 Agent Skill ([`skills/flagsmith-flag-debt-cleanup/`](skills/flagsmith-flag-debt-cleanup/)) runs the
+  whole cleanup with the CLI:
+  - `flag list` gives override counts and code references.
+  - `flagsmith api` gives per-state change timestamps.
+  - `feature update --archive` archives a flag.
+  - `feature list --include-archived` verifies the archive.
+  - `evaluate` proves SDKs still get the flag.
+- [`tools/flagsmith-cli/`](tools/flagsmith-cli/) runs the official CLI in Docker, for machines where the binary is
+  blocked.
+
+![Claude Code running the flag-debt Agent Skill with the Flagsmith CLI](screenshots/readme/cli-01-agent-skill-run.jpg)
+**CLI:** the Agent Skill scans with the Flagsmith CLI, waits for a human, archives and verifies
+
+**Self-hosted Flagsmith**
+- Everything runs on self-hosted, open-source Flagsmith 2.294.0 in Docker: the API, the task processor and Postgres,
+  with Experimentation on Postgres ([`docker-compose.quickstart.yml`](docker-compose.quickstart.yml)).
+- One command creates the admin, organisation, project, API key, environments, flags, segments, webhooks and tokens
+  ([`quickstart.py`](backend/src/guildgate/quickstart.py)).
+- Guildgate adds what open-source Flagsmith is missing (approvals and an audit trail). Our Discord integration for
+  Flagsmith itself is open upstream as [Flagsmith/flagsmith#9150](https://github.com/Flagsmith/flagsmith/pull/9150).
+
+| | |
+|---|---|
+| ![docker compose quickstart: self-hosted Flagsmith and Guildgate in one command](screenshots/readme/selfhosted-01-quickstart.jpg) | ![Flagsmith/flagsmith#9150: add Discord audit log integration](screenshots/readme/upstream-pr-9150.jpg) |
+| **Self-hosted:** one command brings up Flagsmith, Experimentation on Postgres and Guildgate | **Open source:** our Discord integration, upstream in Flagsmith |
+
 ### In the Flagsmith dashboard
 
 | | |
@@ -230,7 +327,7 @@ stale-flag cleanup and rollbacks. Full setup: [docs/SETUP.md](docs/SETUP.md).
 
 `@guildgate doctor` / `setup` (checks and creates roles, #audit and the webhook) · test in staging, then **Promote to
 production** · per-server autonomy (`suggest`, `approve`, `auto_staging`) · guild lock · Questboard demo product whose
-features follow Discord roles · web console · demo video source in [`video/`](video/) (Remotion).
+features follow Discord roles · web console.
 
 ## Repository
 
@@ -253,7 +350,6 @@ backend/scripts/      simulate_team, simulate_onboarding, simulate_review, smoke
 skills/               flagsmith-flag-debt-cleanup Agent Skill (SKILL.md, script, tests)
 tools/flagsmith-cli/  the official Flagsmith CLI in Docker, for locked-down Windows machines
 docs/                 experiments, team simulation, Track 04 skill, setup, testing
-video/                the demo video (Remotion), its voice-over script and captures
 ```
 
 Tests: `docker compose --profile test run --rm tests` runs the unit tests plus live tests against the compose
