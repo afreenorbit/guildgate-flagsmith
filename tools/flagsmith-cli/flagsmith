@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Runs the Flagsmith CLI from the flagsmith-cli image. Passes the CLI's own environment
+# variables through; a localhost API URL is rewritten to reach the host from Docker.
+set -euo pipefail
+url="${FLAGSMITH_API_URL:-}"
+url="${url/localhost/host.docker.internal}"; url="${url/127.0.0.1/host.docker.internal}"
+here="$(pwd -W 2>/dev/null || pwd)"   # Git Bash on Windows: a Windows path for Docker
+export MSYS_NO_PATHCONV=1
+args=(-i --rm -v "$here:/work" -w /work)
+for v in FLAGSMITH_API_KEY FLAGSMITH_ENVIRONMENT FLAGSMITH_PROJECT FLAGSMITH_ORGANISATION \
+         FLAGSMITH_JSON_OUTPUT FLAGSMITH_NO_INPUT FLAGSMITH_SDK_API_URL; do
+  [ -n "${!v:-}" ] && args+=(-e "$v=${!v}")
+done
+[ -n "$url" ] && args+=(-e "FLAGSMITH_API_URL=$url")
+# The CLI looks for a Master API key in FLAGSMITH_API_KEY_<host>_<port> for a custom URL.
+if [ -n "$url" ] && [ -n "${FLAGSMITH_API_KEY:-}" ]; then
+  hostport="${url#*://}"; hostport="${hostport%%/*}"
+  args+=(-e "FLAGSMITH_API_KEY_$(printf '%s' "$hostport" | tr -c 'A-Za-z0-9
+' '_')=$FLAGSMITH_API_KEY")
+fi
+exec docker run "${args[@]}" flagsmith-cli "$@"
